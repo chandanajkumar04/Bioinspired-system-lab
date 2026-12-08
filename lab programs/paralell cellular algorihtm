@@ -1,0 +1,54 @@
+
+from PIL import Image
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+
+# Create a sample image
+img = Image.new("RGB", (128, 128))
+
+for x in range(128):
+    for y in range(128):
+        img.putpixel((x, y), (x, y, (x+y) % 256))
+
+# Copy a region to another location (forgery)
+patch = img.crop((16, 16, 32, 32))
+img.paste(patch, (80, 80))
+
+# Divide image into small blocks
+block_size = 16
+blocks = []
+
+for y in range(0, 128, block_size):
+    for x in range(0, 128, block_size):
+        block = img.crop((x, y, x+block_size, y+block_size))
+        blocks.append(((x, y), block.tobytes()))
+
+# Process blocks in parallel
+def get_hash(item):
+    position, data = item
+    return hashlib.md5(data).hexdigest(), position
+
+with ThreadPoolExecutor() as executor:
+    results = list(executor.map(get_hash, blocks))
+
+# Detect duplicate blocks
+seen = {}
+print("--- Image Forgery Detection Results ---")
+
+found = False
+
+for h, pos in results:
+    if h in seen and h != hashlib.md5(
+        img.crop((0, 0, 16, 16)).tobytes()
+    ).hexdigest():
+        print("Possible Forgery Detected:")
+        print("Original Block:", seen[h])
+        print("Copied Block:", pos)
+        found = True
+    else:
+        seen[h] = pos
+
+if not found:
+    print("No Forgery Detected")
+
+print("Parallel Processing Completed")
