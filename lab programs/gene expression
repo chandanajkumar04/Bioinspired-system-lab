@@ -1,0 +1,46 @@
+
+import random
+
+# Fitness function
+def fitness(chromosome):
+    x = int("".join(map(str, chromosome)), 2) / 1023 * 10
+    return -(x - 5)**2 + 25
+
+# Initialize population
+population = [
+    [random.randint(0, 1) for _ in range(10)]
+    for _ in range(20)
+]
+
+# Optimization process
+random.seed(1)
+
+for _ in range(50):
+    population.sort(key=fitness, reverse=True)
+
+    new_population = population[:2]
+
+    while len(new_population) < 20:
+        p1 = random.choice(population[:10])
+        p2 = random.choice(population[:10])
+
+        point = random.randint(1, 9)
+        child = p1[:point] + p2[point:]
+
+        # Mutation
+        if random.random() < 0.1:
+            i = random.randint(0, 9)
+            child[i] = 1 - child[i]
+
+        new_population.append(child)
+
+    population = new_population
+
+# Best solution
+best = max(population, key=fitness)
+
+x = int("".join(map(str, best)), 2) / 1023 * 10
+
+print("--- Gene Expression Optimization Results ---")
+print("Optimal Value of X:", round(x, 2))
+print("Maximum Fitness:", round(fitness(best), 2))
