@@ -1,0 +1,87 @@
+
+import random
+
+# Generator cost coefficients
+a = [0.01, 0.015, 0.02]
+b = [7, 6.5, 6]
+c = [100, 120, 150]
+
+# Generator limits
+Pmin = [20, 20, 10]
+Pmax = [100, 80, 60]
+
+demand = 150
+
+# Fitness function
+def fitness(pos):
+    p1, p2 = pos
+    p3 = demand - p1 - p2
+
+    if p3 < Pmin[2] or p3 > Pmax[2]:
+        return 999999
+
+    p = [p1, p2, p3]
+
+    return sum(a[i]*p[i]**2 + b[i]*p[i] + c[i]
+               for i in range(3))
+
+# Grey Wolf Optimizer
+def gwo(n=20, iterations=100):
+    wolves = [[random.uniform(Pmin[0], Pmax[0]),
+               random.uniform(Pmin[1], Pmax[1])]
+              for _ in range(n)]
+
+    for t in range(iterations):
+        wolves.sort(key=fitness)
+
+        alpha = wolves[0]
+        beta = wolves[1]
+        delta = wolves[2]
+
+        A_value = 2 - 2*t/iterations
+        new_wolves = []
+
+        for wolf in wolves:
+            new_pos = []
+
+            for j in range(2):
+                values = []
+
+                for leader in [alpha, beta, delta]:
+                    r1 = random.random()
+                    r2 = random.random()
+
+                    A = 2*A_value*r1 - A_value
+                    C = 2*r2
+
+                    D = abs(C*leader[j] - wolf[j])
+                    values.append(leader[j] - A*D)
+
+                new_pos.append(max(Pmin[j],
+                                  min(Pmax[j], sum(values)/3)))
+
+            new_wolves.append(new_pos)
+
+        wolves = new_wolves
+
+    return min(wolves, key=fitness)
+
+# Execute GWO
+random.seed(1)
+best = gwo()
+
+p1, p2 = best
+p3 = demand - p1 - p2
+power = [p1, p2, p3]
+
+print("--- Economic Load Dispatch Results ---")
+
+for i in range(3):
+    print("Generator", i+1, "Power:",
+          round(power[i], 2), "MW")
+
+print("Total Power Generated:",
+      round(sum(power), 2), "MW")
+
+print("Minimum Fuel Cost:",
+      round(fitness(best), 2))
