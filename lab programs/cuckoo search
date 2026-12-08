@@ -1,0 +1,70 @@
+
+import random
+
+# VM resource requirements
+cpu_demand = [4, 6, 5, 5]
+memory_demand = [8, 12, 10, 10]
+
+# Total available resources
+cpu_capacity = 16
+memory_capacity = 32
+
+# Fitness function
+def fitness(nest):
+    cpu = nest[0:4]
+    memory = nest[4:8]
+
+    error = sum((cpu[i] - cpu_demand[i])**2 +
+                (memory[i] - memory_demand[i])**2
+                for i in range(4))
+
+    penalty = max(0, sum(cpu) - cpu_capacity)**2
+    penalty += max(0, sum(memory) - memory_capacity)**2
+
+    return error + 1000 * penalty
+
+# Cuckoo Search Algorithm
+def cuckoo_search(n=10, iterations=50):
+    nests = [[random.uniform(0, 6) for _ in range(4)] +
+             [random.uniform(0, 12) for _ in range(4)]
+             for _ in range(n)]
+
+    best = min(nests, key=fitness)
+
+    for _ in range(iterations):
+        for i in range(n):
+            new_nest = [
+                max(0, x + random.uniform(-1, 1))
+                for x in nests[i]
+            ]
+
+            if fitness(new_nest) < fitness(nests[i]):
+                nests[i] = new_nest
+
+        nests.sort(key=fitness)
+
+        # Replace worst nests
+        for i in range(n // 4):
+            nests[-(i+1)] = [
+                random.uniform(0, 6) for _ in range(4)
+            ] + [
+                random.uniform(0, 12) for _ in range(4)
+            ]
+
+        if fitness(nests[0]) < fitness(best):
+            best = nests[0][:]
+
+    return best
+
+# Execute algorithm
+result = cuckoo_search()
+
+print("--- VM Resource Allocation Results ---")
+
+for i in range(4):
+    print("VM", i+1,
+          "CPU:", round(result[i], 2),
+          "Memory:", round(result[i+4], 2), "GB")
+
+print("Total CPU Allocated:", round(sum(result[:4]), 2))
+print("Total Memory Allocated:", round(sum(result[4:]), 2))
